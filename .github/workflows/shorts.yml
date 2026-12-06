@@ -1,13 +1,15 @@
+# Bu dosyanin GitHub'daki yeri: .github/workflows/shorts.yml
 name: Shorts Uret
 
 on:
   schedule:
-    - cron: "17 6 * * *"
-    - cron: "23 15 * * *"
-  workflow_dispatch: {}
+    # Saatler UTC'dir. Turkiye = UTC+3
+    - cron: "17 6 * * *"    # 09:17 TR
+    - cron: "23 15 * * *"   # 18:23 TR
+  workflow_dispatch: {}     # Telefondan "Run workflow" ile elle test
 
 permissions:
-  contents: write
+  contents: write           # gecmis.json'u geri kaydetmek icin
 
 concurrency:
   group: shorts
@@ -34,7 +36,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-                    PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -42,7 +44,7 @@ jobs:
           TTS_VOICE: ${{ vars.TTS_VOICE }}
         run: python uret.py
 
-      - name: Videoyu indirilebilir yap
+      - name: Videoyu indirilebilir yap (7 gun saklanir)
         if: always()
         uses: actions/upload-artifact@v4
         with:
