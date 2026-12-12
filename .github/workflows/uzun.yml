@@ -1,0 +1,65 @@
+# Bu dosyanin GitHub'daki yeri: .github/workflows/uzun.yml
+name: Uzun Video Uret
+
+on:
+  schedule:
+    # Saatler UTC'dir. Turkiye = UTC+3
+    - cron: "41 17 * * 2,5"   # Sali ve Cuma 20:41 TR
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shorts               # Shorts ile ayni anda calismasin
+  cancel-in-progress: false
+
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paketleri kur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Uzun video uret ve Drive'a koy
+        env:
+          MOD: uzun
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+        run: python uret.py
+
+      - name: Videoyu indirilebilir yap (7 gun saklanir)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uzun-${{ github.run_number }}
+          path: |
+            cikti/*/video.mp4
+            cikti/*/bilgi.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Gecmisi kaydet
+        if: success()
+        run: |
+          git config user.name "shorts-bot"
+          git config user.email "shorts-bot@users.noreply.github.com"
+          git add gecmis.json
+          git commit -m "Yeni uzun video: $(date -u +%F_%H%M)" || echo "Degisiklik yok"
+          git pull --rebase || true
+          git push
